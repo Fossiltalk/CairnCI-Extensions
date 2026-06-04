@@ -1,0 +1,11 @@
+{
+  "name": "cairnci-extensions",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Optional extensions for CairnCI (Salesforce DX CI/CD).",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "npm run test:gate",
+    "test:gate": "node --test \".github/actions/**/*.test.mjs\""
+  }
+}

@@ -1,0 +1,40 @@
+# Optional: drop this in your repo at .github/workflows/sf-field-gate.yml
+# It blocks PRs that add custom fields without proper permission-set access
+# and (optionally) without required governance metadata.
+name: Salesforce Field Governance
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "force-app/**/fields/**"
+      - "force-app/**/permissionsets/**"
+
+jobs:
+  field-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+      - uses: Fossiltalk/CairnCI-Extensions/.github/actions/field-permset-gate@v1
+        with:
+          source-dir: force-app
+          require-permission-set: "true"
+          # Block breaking changes (type change, length/precision/scale reduction,
+          # newly-required) on existing fields:
+          # forbid-breaking-field-changes: "true"
+          # Require specific access in specific permission sets:
+          # required-permission-sets: '[{"permissionSet":"Sales_PS","access":"edit","objects":["Opportunity"]}]'
+          # Require governance metadata on new fields:
+          # require-description: "true"
+          # require-help-text: "true"
+          # require-data-owner: "true"
+          # require-field-usage: "true"
+          # require-data-sensitivity: "true"
+          # require-compliance: "true"
+          # Or keep all of the above in a committed policy file:
+          # policy-file: ".cairnci/field-policy.json"

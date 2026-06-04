@@ -1,0 +1,50 @@
+# Self-test for CairnCI-Extensions: lint the workflow YAML + embedded bash, and
+# run the field-permset-gate unit tests. Org-free, runs in seconds.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    name: actionlint (YAML + embedded shellcheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run actionlint
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Official installer script (pinned by tag); shellcheck ships on the
+          # runner, so actionlint also shellchecks every embedded `run:` block.
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
+
+  yamllint:
+    name: yamllint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install yamllint
+        shell: bash
+        run: pip install --user yamllint
+      - name: Run yamllint
+        shell: bash
+        run: yamllint -c .yamllint.yml .github/
+
+  gate-tests:
+    name: field-permset-gate unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "lts/*"
+      - name: Run unit tests
+        shell: bash
+        run: npm run test:gate
