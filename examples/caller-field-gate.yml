@@ -1,6 +1,12 @@
 # Optional: drop this in your repo at .github/workflows/sf-field-gate.yml
-# It blocks PRs that add custom fields without proper permission-set access
-# and (optionally) without required governance metadata.
+# It blocks PRs that add or modify custom fields without the governance
+# metadata your policy requires (description, help text, data owner, field
+# usage, data sensitivity, compliance categorization).
+#
+# The gate is opt-in: with no .cairnci/field-governance-gate.json it exits 0
+# and does nothing. See examples/field-governance-gate.json for a worked
+# policy, and .github/actions/field-governance-gate/README.md for the full
+# reference.
 name: Salesforce Field Governance
 
 on:
@@ -8,7 +14,11 @@ on:
     types: [opened, synchronize, reopened]
     paths:
       - "force-app/**/fields/**"
-      - "force-app/**/permissionsets/**"
+      - ".cairnci/field-governance-gate.json"
+
+permissions:
+  contents: read
+  pull-requests: write # for the sticky PR comment
 
 jobs:
   field-gate:
@@ -16,25 +26,37 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          # Required: the gate diffs the PR against its base to find the
+          # fields this change actually added or touched.
           fetch-depth: 0
       - uses: actions/setup-node@v5
         with:
           node-version: "lts/*"
-      - uses: Fossiltalk/CairnCI-Extensions/.github/actions/field-permset-gate@v1
+      - uses: Fossiltalk/CairnCI-Extensions/.github/actions/field-governance-gate@field-governance-gate/v1
         with:
           source-dir: force-app
-          require-permission-set: "true"
-          # Block breaking changes (type change, length/precision/scale reduction,
-          # newly-required) on existing fields:
-          # forbid-breaking-field-changes: "true"
-          # Require specific access in specific permission sets:
-          # required-permission-sets: '[{"permissionSet":"Sales_PS","access":"edit","objects":["Opportunity"]}]'
-          # Require governance metadata on new fields:
-          # require-description: "true"
-          # require-help-text: "true"
-          # require-data-owner: "true"
-          # require-field-usage: "true"
-          # require-data-sensitivity: "true"
-          # require-compliance: "true"
-          # Or keep all of the above in a committed policy file:
-          # policy-file: ".cairnci/field-policy.json"
+          # Defaults shown; all optional.
+          # config-file: .cairnci/field-governance-gate.json
+          # base-ref: ""            # empty auto-resolves to the PR base
+          # comment-on-pr: "true"
+
+# Policy lives in the config file rather than in inputs, so it is
+# source-tracked and reviewed like any other change. A sketch:
+#
+#   {
+#     "severity": "error",
+#     "require": {
+#       "description": { "minLength": 20 },
+#       "helpText": { "severity": "warn" }
+#     },
+#     "rules": [
+#       { "name": "pii", "objects": ["Contact", "Lead"],
+#         "require": { "dataSensitivity": { "allowed": ["Confidential", "Restricted"] } } }
+#     ],
+#     "objectOverrides": { "Case": { "severity": "warn" } }
+#   }
+#
+# severity is "error" (fails the job) or "warn" (annotates, never blocks). It
+# can also be set per tag inside `require`, which overrides every broader
+# layer — that is how "a missing description blocks but a missing tooltip
+# only warns" is expressed.

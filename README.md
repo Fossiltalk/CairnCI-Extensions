@@ -56,27 +56,36 @@ browser, reusing the deploy job's existing `sf` session.
 Pair it with CairnCI core's `omnistudioStandardRuntimeFirst` deploy setting —
 this extension only checks and refreshes; it never deploys anything itself.
 
-### field-permset-gate
+### field-governance-gate
 
-Fails a PR when newly added custom fields lack permission-set access or
-required governance metadata (Data Owner, Help Text, Description, Field
-Usage, Data Sensitivity Level, Compliance Categorization), and (optionally)
-blocks breaking changes to existing fields.
+**Org-free.** Fails a PR when a custom field it **adds or modifies** is missing
+the governance metadata your policy requires — Description, Help Text, Data
+Owner, Field Usage, Data Sensitivity Level, Compliance Categorization. Because
+it only audits what the PR touched, a repo can adopt a standard without
+backfilling existing fields first.
 
-- Action: [`.github/actions/field-permset-gate`](.github/actions/field-permset-gate)
-- Docs: [docs/field-governance.md](docs/field-governance.md)
+Policy is source-tracked in the consumer repo and layered: repository-level
+defaults, then per object family (`__c` / `__mdt` / `__e` / `__b` / standard),
+then scoped rules, then per object, then per tag. Requirements go beyond mere
+presence — `minLength` catches `description: "TBD"`, `allowed` pins a value set
+that Salesforce itself does not validate. Severity is `error` (blocks) or
+`warn` (annotates, never blocks) and is settable right down to the individual
+tag. The gate is opt-in: with no config file it does nothing.
+
+- Action: [`.github/actions/field-governance-gate`](.github/actions/field-governance-gate)
+- Docs: [`.github/actions/field-governance-gate/README.md`](.github/actions/field-governance-gate/README.md)
 - Example caller: [examples/caller-field-gate.yml](examples/caller-field-gate.yml)
-- Example policy file: [examples/field-policy.json](examples/field-policy.json)
+- Example policy file: [examples/field-governance-gate.json](examples/field-governance-gate.json)
 
 ```yaml
-- uses: Fossiltalk/CairnCI-Extensions/.github/actions/field-permset-gate@field-permset-gate/v1
+- uses: Fossiltalk/CairnCI-Extensions/.github/actions/field-governance-gate@field-governance-gate/v1
   with:
     source-dir: force-app
-    require-permission-set: "true"
 ```
 
-> No `field-permset-gate/v1` tag exists yet (pre-release). Until one is
-> published, pin to `@main` or an exact commit SHA.
+> Renamed from `field-permset-gate`, which was never tagged here and has been
+> removed. Its permission-set *access* checks live in `permset-access-gate`
+> above; a migration table is in the action's README.
 
 ## Versioning and tagging
 
@@ -100,7 +109,7 @@ core.
 ## Development
 
 Each extension's own README documents how to run its tests — dependency-free
-extensions (`permset-access-gate`, `field-permset-gate`) use Node's built-in
+extensions (`permset-access-gate`, `field-governance-gate`) use Node's built-in
 test runner with no install step; `omnistudio-standard-runtime-cache-refresh`
 carries its own `package.json` (bundled at publish time with `@vercel/ncc`
 into a checked-in `dist/`) and needs `npm install` inside its own directory.

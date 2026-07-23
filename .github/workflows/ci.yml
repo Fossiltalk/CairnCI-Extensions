@@ -1,5 +1,5 @@
 # Self-test for CairnCI-Extensions: lint the workflow YAML + embedded bash, and
-# run the field-permset-gate unit tests. Org-free, runs in seconds.
+# run every extension's unit tests. Org-free, runs in seconds.
 name: CI
 
 on:
@@ -38,7 +38,7 @@ jobs:
         run: yamllint -c .yamllint.yml .github/
 
   gate-tests:
-    name: field-permset-gate unit tests
+    name: extension unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
