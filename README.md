@@ -6,7 +6,7 @@
 > "Salesforce DX", and "SFDX" are trademarks of Salesforce, Inc., referenced
 > here only nominatively to indicate the platform these tools work with.
 
-Optional, opt-in extensions for [CairnCI](https://github.com/Fossiltalk/CairnCI).
+Optional, opt-in extensions for [CairnCI](https://github.com/Fossiltalk/CairnCI-Public).
 The core validate/deploy reusable workflows and the extension caller live in
 the main CairnCI repo; this repo holds standalone actions you add only when
 you want them. Each extension versions independently and is developed and
