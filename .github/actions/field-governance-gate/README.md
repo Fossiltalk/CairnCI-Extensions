@@ -56,7 +56,7 @@ So the gate exempts nothing for platform reasons. Special field types are still
 *named* on the finding as context, which is how you can tell the gate handled a
 formula field deliberately rather than tripping over it:
 
-```
+```text
 [error] Invoice__c.Total__c (formula field) missing Description (<description>)
 ```
 
@@ -132,7 +132,7 @@ it exits 0 and does nothing.**
 
 Layers apply most-general first; each one may override `severity` and `require`:
 
-```
+```text
 built-in defaults  (severity error, require description)
   -> top-level severity / require            repository level
     -> objectTypes[<object family>]
